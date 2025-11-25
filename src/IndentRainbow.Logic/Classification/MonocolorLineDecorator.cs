@@ -16,6 +16,21 @@ namespace IndentRainbow.Logic.Classification
             {
                 return;
             }
+
+			// Check if the line is empty or whitespace-only
+			if (IsEmptyOrWhitespace(text))
+			{
+				// Use the last valid indentation length to colorize this line
+				var lastIndentLength = GetLastValidIndentLength();
+				if (lastIndentLength > 0)
+				{
+					var indentationCount = validator.GetIndentLevelCount(text, lastIndentLength);
+					var actualLength = System.Math.Min(text.Length, lastIndentLength);
+					drawer.DrawBackground(drawStartIndex, actualLength, colorGetter.GetColorByIndex(indentationCount - 1, -1));
+				}
+				return;
+			}
+
             var validTabLength = GetIndentLengthIfValid(text);
 
             if (validTabLength == 0)
@@ -31,6 +46,12 @@ namespace IndentRainbow.Logic.Classification
             {
                 validTabLength = -validTabLength;
             }
+
+			// Store this valid indentation for future empty/whitespace lines
+			if (validTabLength > 0)
+			{
+				UpdateLastValidIndentLength(validTabLength);
+			}
 
 			var indentationCount = validator.GetIndentLevelCount(text, validTabLength);
             drawer.DrawBackground(drawStartIndex, validTabLength, colorGetter.GetColorByIndex(indentationCount - 1, -1));

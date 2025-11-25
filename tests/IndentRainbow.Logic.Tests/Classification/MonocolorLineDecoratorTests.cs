@@ -158,5 +158,96 @@ namespace IndentRainbow.Logic.Tests.Classification
 				Times.Once()
 			);
 		}
+
+		[TestMethod]
+		public void DecorateLineTests_EmptyLine_InheritsLastIndentation()
+		{
+			var randomDrawIndexCutoff = new Random().Next(2 << 16);
+
+			// First, decorate a line with valid indentation
+			decorator.DecorateLine(FSI + FSI + "text", randomDrawIndexCutoff);
+			backgroundTextIndexDrawerMock.Invocations.Clear();
+
+			// Then decorate an empty line
+			decorator.DecorateLine("", randomDrawIndexCutoff);
+
+			// Should not draw anything for empty line (no whitespace to colorize)
+			backgroundTextIndexDrawerMock.Verify(
+				p => p.DrawBackground(
+					It.IsAny<int>(),
+					It.IsAny<int>(),
+					It.IsAny<Brush>()),
+				Times.Never()
+			);
+		}
+
+		[TestMethod]
+		public void DecorateLineTests_WhitespaceOnlyLine_InheritsLastIndentation()
+		{
+			var randomDrawIndexCutoff = new Random().Next(2 << 16);
+
+			// First, decorate a line with valid indentation (2 indents = 8 chars)
+			decorator.DecorateLine(FSI + FSI + "text", randomDrawIndexCutoff);
+			backgroundTextIndexDrawerMock.Invocations.Clear();
+
+			// Then decorate a whitespace-only line with the same indentation
+			decorator.DecorateLine(FSI + FSI, randomDrawIndexCutoff);
+
+			// Should colorize the full whitespace (8 chars) with the appropriate color
+			backgroundTextIndexDrawerMock.Verify(
+				p => p.DrawBackground(
+					randomDrawIndexCutoff,
+					8,
+					It.IsAny<Brush>()),
+				Times.Once()
+			);
+		}
+
+		[TestMethod]
+		public void DecorateLineTests_WhitespaceOnlyLineWithTabs_InheritsLastIndentation()
+		{
+			var randomDrawIndexCutoff = new Random().Next(2 << 16);
+
+			// First, decorate a line with tab indentation
+			decorator.DecorateLine(TABI + TABI + TABI + "text", randomDrawIndexCutoff);
+			backgroundTextIndexDrawerMock.Invocations.Clear();
+
+			// Then decorate a whitespace-only line with tabs (3 tabs)
+			decorator.DecorateLine(TABI + TABI + TABI, randomDrawIndexCutoff);
+
+			// Should colorize the tabs (3 chars) with the appropriate color
+			backgroundTextIndexDrawerMock.Verify(
+				p => p.DrawBackground(
+					randomDrawIndexCutoff,
+					3,
+					It.IsAny<Brush>()),
+				Times.Once()
+			);
+		}
+
+		[TestMethod]
+		public void DecorateLineTests_ResetState_ClearsLastIndentation()
+		{
+			var randomDrawIndexCutoff = new Random().Next(2 << 16);
+
+			// First, decorate a line with valid indentation
+			decorator.DecorateLine(FSI + FSI + "text", randomDrawIndexCutoff);
+
+			// Reset state
+			decorator.ResetState();
+			backgroundTextIndexDrawerMock.Invocations.Clear();
+
+			// Then decorate a whitespace-only line
+			decorator.DecorateLine(FSI + FSI, randomDrawIndexCutoff);
+
+			// Should not draw anything since state was reset
+			backgroundTextIndexDrawerMock.Verify(
+				p => p.DrawBackground(
+					It.IsAny<int>(),
+					It.IsAny<int>(),
+					It.IsAny<Brush>()),
+				Times.Never()
+			);
+		}
 	}
 }
